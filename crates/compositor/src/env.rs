@@ -40,13 +40,14 @@ pub const COMPOSITOR_FAKE_SPONSOR_LINE: &str = "COMPOSITOR_FAKE_SPONSOR_LINE";
 pub const RELAY_AIRINGS: &str = "RELAY_AIRINGS";
 
 /// C2 (S4): `1` puts the camera as the relay receives it on the heartbeat: why the last camera
-/// generation was given up (`inputGiveUpReason`, `inputGiveUpGen`) and the camera's received rates
-/// (`inputReceivedFps`, `inputReceivedKbps`). Off unless set, as `RELAY_AIRINGS` is and for the same
-/// reason: web's heartbeat is strict (its zod schema and the contract's `additionalProperties:
-/// false`), so a beat carrying them before web declares the keys (web task T44) is a 400 and the
-/// whole beat is lost. Web's runner copies it into each Machine's env only once T44 ships. The log
-/// lines (`input give up`, `input received`) are written whatever it says. Unset, empty or `0` is
-/// off; anything else is refused (78). Read in both modes.
+/// generation was given up (`inputGiveUpReason`, `inputGiveUpGen`), the camera's received rates
+/// (`inputReceivedFps`, `inputReceivedKbps`), its loss totals and its picture size. Web declares
+/// all eight keys (web task T44; vendored at 4c9e29760c), so a beat carrying them validates. Off
+/// unless set all the same, as `RELAY_AIRINGS` is: web's heartbeat is strict (its zod schema and the
+/// contract's `additionalProperties: false`), so a beat carrying them to a web that predates T44 is a
+/// 400 and the whole beat is lost. A host sets it only when its web declares the keys. The log lines
+/// (`input give up`, `input received`) are written whatever it says. Unset, empty or `0` is off;
+/// anything else is refused (78). Read in both modes.
 pub const RELAY_INPUT_BEAT: &str = "RELAY_INPUT_BEAT";
 
 /// Owed 82, a `test-hooks` build only (C14 case 16; owner option A, 2026-10-24): a count, `N`. The

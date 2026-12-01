@@ -230,8 +230,9 @@ pub struct Measured {
     /// The camera as the relay received it (C2, S4): decoded camera frames written into the
     /// programme's camera slot over the beat window, per second (the adapter's `CameraTotals`). The
     /// driver logs it once a beat (`input received fps=<x> kbps=<n>`); the heartbeat carries it as
-    /// `inputReceivedFps` only when `RELAY_INPUT_BEAT` is on (web's heartbeat is strict until its
-    /// task T44 declares the key).
+    /// `inputReceivedFps` only when `RELAY_INPUT_BEAT` is on (web declares the key, task T44, vendored
+    /// at 4c9e29760c; the flag stays off by default for a web that predates it, whose strict heartbeat
+    /// would refuse the beat).
     pub input_received_fps: Option<f64>,
     /// The bytes out of the camera's SRT source over the beat window, every build's, decoded or not,
     /// in kbit/s rounded (C2, S4): `inputReceivedKbps`, under the same flag.

@@ -1,9 +1,11 @@
 {
   "source": "seazn-club/seazn.club",
-  "commit": "61a8cdd935ad2d9ff04b908e1ededff62ed04931",
+  "commit": "4c9e29760cac0d2df7bf76b0895901dcd972d0c7",
   "files": {
-    "fixtures/relay-job.v1/README.md": "d0921fe5493060f53980b3d417f4cbd9cae2cb1bf3e0ea984832f2a8a4567a41",
+    "fixtures/relay-job.v1/README.md": "2a9c3e7003b4abeed372e3a21ff68229a4881a6642ae413d745b0d2ce0d84096",
     "fixtures/relay-job.v1/heartbeat-airings.json": "b080150b1fb565c0366ae19af032b57c1e151c32686226e4f34834d65d60b82f",
+    "fixtures/relay-job.v1/heartbeat-camera-picture.json": "79fc438864b3855ffc3295e5ef428d5e0945dc61470a33813f55e4970a3b214d",
+    "fixtures/relay-job.v1/heartbeat-camera.json": "e974ae92aeb1f6e7c3767e690fd4aaa554b492849f4bb54237fb858c038e92b4",
     "fixtures/relay-job.v1/heartbeat-final-fatal.json": "7cd633faeae7fa27cdaca24c2423bd8334f80d8bddafbc84aeb67f6221d8305e",
     "fixtures/relay-job.v1/heartbeat-final-hold.json": "904dbedaa116b4f2cedc3197d41cdb1964627132abe93595b24486062e42af1f",
     "fixtures/relay-job.v1/heartbeat-final-restart.json": "e919b31569bcca8532d2e155a55862d579a314bf15fd17df85399e80787198a1",
@@ -11,6 +13,7 @@
     "fixtures/relay-job.v1/heartbeat-invalid-airing-unknown-key.json": "66f501b574a354d86366edc86f7bba0c9af82bb493a90a5fc1b6e7eee3f0cb8c",
     "fixtures/relay-job.v1/heartbeat-invalid-exit-reason.json": "f36021429de6d0bcd6a8f727de961195b340f2505938c2eeb80710542b14ac97",
     "fixtures/relay-job.v1/heartbeat-invalid-exit-while-playing.json": "2fb1943e5358d0bb6354b7a08d9ee0da7946a9dbb1f115ef4b4210b5378018c9",
+    "fixtures/relay-job.v1/heartbeat-invalid-give-up-reason.json": "a80111caae1e27fa1e361351fba45490736b9372e1d4d69cac829af99ce0d756",
     "fixtures/relay-job.v1/heartbeat-invalid-phase-channel.json": "b1b8867151c86d97c8cb5d0f666ff4544988952d21c866e5fa45cacc6fe657be",
     "fixtures/relay-job.v1/heartbeat-invalid-unknown-field.json": "b46beb30ea70caddf544e92b5d9e010ebfa54501da57766011e9ee5ff37648fe",
     "fixtures/relay-job.v1/heartbeat-minimal.json": "008bb57f5a768888add9ffa5b0e957043a32f21986b72751c959d7f6e13b6039",
@@ -30,6 +33,6 @@
     "fixtures/relay-job.v1/session-passthrough.json": "6e26aaaec3701ee50f08efb3044c1fd7192efd130e188c839ac7bbfb016d9f27",
     "fixtures/relay-job.v1/session-refused-delay-absent.json": "175099704a276cbecaf60f0381b100edda842487627203542f79342815267e15",
     "fixtures/relay-job.v1/session-refused-delay-mismatch.json": "3f45d9bba1866f4ef9060bcbcc21e9e5e901380089236616cf983fc052422c0f",
-    "relay-job.v1.json": "54ba1d77b29b8881d29beb6dd8bf6671503602e7cbcc26de71d264abc36ddcac"
+    "relay-job.v1.json": "09a00af20b1eda6d9ac1323e6ce086702da165ed28615501c87d8859573cd588"
   }
 }

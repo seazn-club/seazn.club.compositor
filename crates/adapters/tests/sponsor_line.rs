@@ -110,6 +110,86 @@ fn a_rotation_start_a_scene_start_and_an_end_are_read() {
     );
 }
 
+/// Per-sport overlay T4 (web 337d8fb71e): a partner card airs as a `chip` and a title sponsor's card at a
+/// major break arrives with source `title` (web's `SPONSOR_STYLE_BY_TIER`: title and gold are `banner`,
+/// silver `lower_third`, partner `chip`). The reader takes both words, in a break (`breakKind` set) and
+/// in a carousel showing (`breakKind` null), and reads a second identical line to the same value.
+#[test]
+fn a_chip_start_and_a_title_start_are_read_and_a_second_call_reads_the_same() {
+    // (style word, source word, breakKind, the variants they are): a partner card's chip in a break and in a
+    // carousel showing, and a title claim's source with each look (web's tier map gives a title card
+    // `banner`; the contract's two enums are independent, so the reader pairs no word with another).
+    let cases = [
+        (
+            "chip",
+            "rotation",
+            Some("set_break"),
+            AiringStyle::Chip,
+            AiringSource::Rotation,
+        ),
+        ("chip", "scene", None, AiringStyle::Chip, AiringSource::Scene),
+        (
+            "chip",
+            "operator",
+            Some("set_break"),
+            AiringStyle::Chip,
+            AiringSource::Operator,
+        ),
+        (
+            "chip",
+            "title",
+            Some("set_break"),
+            AiringStyle::Chip,
+            AiringSource::Title,
+        ),
+        (
+            "banner",
+            "title",
+            Some("set_break"),
+            AiringStyle::Banner,
+            AiringSource::Title,
+        ),
+        (
+            "lower_third",
+            "title",
+            Some("set_break"),
+            AiringStyle::LowerThird,
+            AiringSource::Title,
+        ),
+    ];
+    let mut checked = 0;
+    for (style, source, break_kind, want_style, want_source) in cases {
+        let body = with(
+            with(with(start_body(), "style", json!(style)), "source", json!(source)),
+            "breakKind",
+            json!(break_kind),
+        );
+        let line = start_line(&body);
+        let first = parse_sponsor_line(&line);
+        let Some(Ok(AiringLine::Start(s))) = &first else {
+            panic!("{style} {source}: {first:?}");
+        };
+        assert_eq!(
+            (s.style(), s.source()),
+            (want_style, want_source),
+            "{style} {source}"
+        );
+        assert_eq!(style_word(s.style()), style, "{style} {source}");
+        assert_eq!(source_word(s.source()), source, "{style} {source}");
+        assert_eq!(s.break_kind(), break_kind, "{style} {source}");
+        // A second call on the same text is the same line: the reader holds no state.
+        assert_eq!(
+            parse_sponsor_line(&line),
+            first,
+            "{style} {source}: a second read"
+        );
+        checked += 1;
+    }
+    eprintln!("chip and title starts read: {checked}");
+    assert_eq!(checked, cases.len());
+    assert!(checked >= 6, "anti-vacuity");
+}
+
 /// The page writes the spec's order; the reader reads keys, not their order.
 #[test]
 fn key_order_is_not_read() {
@@ -223,6 +303,40 @@ fn bad_json_oversize_and_unknown_key_are_refused() {
             start_line(&with(start_body(), "source", json!("manual"))),
             LineRefusal::UnknownWord("source"),
         ),
+        // The new words only as their own key's, exact: a source word is no style, a style word no source,
+        // and a case or plural variant, or an empty word, is none of web's.
+        (
+            start_line(&with(start_body(), "style", json!("title"))),
+            LineRefusal::UnknownWord("style"),
+        ),
+        (
+            start_line(&with(start_body(), "source", json!("chip"))),
+            LineRefusal::UnknownWord("source"),
+        ),
+        (
+            start_line(&with(start_body(), "style", json!("Chip"))),
+            LineRefusal::UnknownWord("style"),
+        ),
+        (
+            start_line(&with(start_body(), "style", json!("chips"))),
+            LineRefusal::UnknownWord("style"),
+        ),
+        (
+            start_line(&with(start_body(), "style", json!(""))),
+            LineRefusal::UnknownWord("style"),
+        ),
+        (
+            start_line(&with(start_body(), "source", json!("Title"))),
+            LineRefusal::UnknownWord("source"),
+        ),
+        (
+            start_line(&with(start_body(), "source", json!("titles"))),
+            LineRefusal::UnknownWord("source"),
+        ),
+        (
+            start_line(&with(start_body(), "source", json!(""))),
+            LineRefusal::UnknownWord("source"),
+        ),
         // Past web's bounds.
         (
             start_line(&with(start_body(), "momentId", json!("m".repeat(81)))),
@@ -258,7 +372,7 @@ fn bad_json_oversize_and_unknown_key_are_refused() {
     checked += 1;
     eprintln!("sponsor lines refused or bounded: {checked}");
     assert_eq!(checked, cases.len() + 1);
-    assert!(checked >= 30, "anti-vacuity");
+    assert!(checked >= 38, "anti-vacuity");
 }
 
 /// A message that is not a sponsor line is none of the reader's business: `page_signal` maps it.
@@ -284,23 +398,25 @@ fn a_message_that_is_not_a_sponsor_line_is_none() {
 }
 
 /// The two word tables are complete (an exhaustive match: a new variant fails to compile), one word
-/// each, and read back to the same variant through the reader.
+/// each, and read back to the same variant through the reader, in every style and source pair (the
+/// contract's two enums are independent, so the reader pairs no word with another).
 #[test]
 fn each_style_and_source_has_one_word_and_reads_back() {
-    let styles = [AiringStyle::LowerThird, AiringStyle::Banner];
+    let styles = [AiringStyle::LowerThird, AiringStyle::Banner, AiringStyle::Chip];
     for s in styles {
         match s {
-            AiringStyle::LowerThird | AiringStyle::Banner => {}
+            AiringStyle::LowerThird | AiringStyle::Banner | AiringStyle::Chip => {}
         }
     }
     let sources = [
         AiringSource::Rotation,
         AiringSource::Scene,
         AiringSource::Operator,
+        AiringSource::Title,
     ];
     for s in sources {
         match s {
-            AiringSource::Rotation | AiringSource::Scene | AiringSource::Operator => {}
+            AiringSource::Rotation | AiringSource::Scene | AiringSource::Operator | AiringSource::Title => {}
         }
     }
     assert_eq!(STYLE_WORDS.len(), styles.len());
@@ -327,11 +443,19 @@ fn each_style_and_source_has_one_word_and_reads_back() {
         .collect();
     assert_eq!(
         words,
-        ["lower_third", "banner", "rotation", "scene", "operator"],
-        "S8's words"
+        [
+            "lower_third",
+            "banner",
+            "chip",
+            "rotation",
+            "scene",
+            "operator",
+            "title"
+        ],
+        "S8's words: web's SPONSOR_STYLES, then the source enum"
     );
     eprintln!("style and source pairs read back: {checked}");
-    assert_eq!(checked, 6);
+    assert_eq!(checked, 12);
 }
 
 /// Fix round 1, I1: a body with the right NUMBER of keys and one wrong key is refused as `KeySet`, never
