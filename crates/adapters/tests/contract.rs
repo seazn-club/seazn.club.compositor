@@ -28,13 +28,16 @@ use std::path::{Path, PathBuf};
 
 /// `docs/_INDEX.md` Owed 24: web's own pin of `docs/contracts/relay-job.v1.json`, copied from
 /// `seazn.club` `apps/web/src/server/api-v1/__tests__/relay-contract.test.ts` (`SHA256`, at
-/// fef4751faf on web's `feat/r4-sponsors`, R4 PR A, not merged yet: the heartbeat's `airings` and
-/// `airingsDropped`, S8; before it 4a9e180958 on web main, web PR #1052's merge: `output`'s
-/// description only, 1080p30 the default (owner ruling 2026-10-27, F-033); before that 228a3b7057,
-/// web PR #1040's merge, the reply's `phoneLiveEdge`, Owed 108 fix (b); before that dec7b95d9, the
-/// `restart` exit word, Owed 66). A contract bump moves web's constant and this one together; a
-/// vendored file that hashes otherwise drifted from the contract web enforces.
-const WEB_PINNED_CONTRACT_SHA256: &str = "54ba1d77b29b8881d29beb6dd8bf6671503602e7cbcc26de71d264abc36ddcac";
+/// 4c9e29760c on web main: the airing's `style` `chip` and `source` `title` (web 337d8fb71e and
+/// 4c5d7d772a, per-sport overlay T4), the camera's keys the heartbeat declares (T44: 740215c1af,
+/// 5181d573e6, 1f53a91df3) and the `phoneLiveEdge` prose (a020b999ab); before it 61a8cdd935 on web
+/// main, R4 PR A's merge: the heartbeat's `airings` and `airingsDropped`, S8 (first vendored at
+/// fef4751faf on `feat/r4-sponsors`); before that 4a9e180958 on web main, web PR #1052's merge:
+/// `output`'s description only, 1080p30 the default (owner ruling 2026-10-27, F-033); before that
+/// 228a3b7057, web PR #1040's merge, the reply's `phoneLiveEdge`, Owed 108 fix (b); before that
+/// dec7b95d9, the `restart` exit word, Owed 66). A contract bump moves web's constant and this one
+/// together; a vendored file that hashes otherwise drifted from the contract web enforces.
+const WEB_PINNED_CONTRACT_SHA256: &str = "09a00af20b1eda6d9ac1323e6ce086702da165ed28615501c87d8859573cd588";
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../contracts")
@@ -596,11 +599,12 @@ fn camera_playout_stays_off_the_wire() {
     assert_eq!(checked, 3);
 }
 
-// ---- C2 (S4): the camera's keys, proposed for web's T44 ----
+// ---- C2 (S4): the camera's keys, which web's T44 declares (vendored at 4c9e29760c) ----
 
-/// The files that propose the camera's keys for the contract, outside `contracts/` (never hand-edited):
+/// The files that proposed the camera's keys for the contract, outside `contracts/` (never hand-edited):
 /// C2's four and C3's two (`docs/specs/2026-11-24-heartbeat-input-keys.proposed.json`, web's T44 pinned
-/// that file's bytes, so it stays as it was) and Task E's two (the picture size, its own file).
+/// that file's bytes, so it stays as it was) and Task E's two (the picture size, its own file). They name
+/// the keys the compositor writes; the vendored contract is what a beat validates against.
 const PROPOSAL_FILES: [&str; 2] = [
     "2026-11-24-heartbeat-input-keys.proposed.json",
     "2026-11-26-heartbeat-input-picture.proposed.json",
@@ -629,20 +633,6 @@ fn proposed_input_keys() -> serde_json::Map<String, Value> {
     all
 }
 
-/// The vendored contract with the proposal's keys added to `heartbeat` (what web will enforce once
-/// T44 ships), as a validator.
-fn heartbeat_with_proposal() -> jsonschema::Validator {
-    let mut doc = contract();
-    let props = doc["$defs"]["heartbeat"]["properties"]
-        .as_object_mut()
-        .expect("the heartbeat's properties");
-    for (k, v) in proposed_input_keys() {
-        props.insert(k, v);
-    }
-    let s = json!({ "$schema": doc["$schema"], "$defs": doc["$defs"], "$ref": "#/$defs/heartbeat" });
-    jsonschema::validator_for(&s).unwrap()
-}
-
 fn all_give_up_reasons() -> Vec<GiveUpReason> {
     use GiveUpReason::*;
     let all = vec![ConnectTimeout, Stalled, PhoneLiveDiscard, HoldEnd, Eos, Error];
@@ -655,12 +645,13 @@ fn all_give_up_reasons() -> Vec<GiveUpReason> {
     all
 }
 
-/// C2 (S4), web's heartbeat is strict: a default beat (`RELAY_INPUT_BEAT` unset) carries none of the
-/// camera's keys, whatever the report and the measurements hold, and is the same beat as without them,
-/// so it validates against the vendored contract. Until a re-vendor brings the keys, the contract
-/// refuses each of them: the flag must stay off on any host whose web predates T44.
+/// C2 (S4): web's heartbeat is strict, and the vendored contract (4c9e29760c) declares all eight of the
+/// camera's keys. A default beat (`RELAY_INPUT_BEAT` unset) carries none of them, whatever the report and
+/// the measurements hold, and is the same beat as without them; an input beat carries every one; both
+/// validate against the vendored heartbeat as it stands. The flag stays off by default only because a
+/// host whose web predates T44 would refuse the keys with a 400: it is not a contract gap any more.
 #[test]
-fn the_camera_keys_stay_off_a_default_beat_and_the_vendored_contract_refuses_them() {
+fn the_camera_keys_are_declared_ride_an_input_beat_and_stay_off_a_default_one() {
     let v = schema_def("heartbeat");
     let without = heartbeat_wire(&report(), &Measured::default());
     let declared = contract()["$defs"]["heartbeat"]["properties"]
@@ -670,6 +661,12 @@ fn the_camera_keys_stay_off_a_default_beat_and_the_vendored_contract_refuses_the
     let proposed = proposed_input_keys();
     // C2's four, C3's two (S5: the loss totals) and Task E's two (the picture size).
     assert_eq!(proposed.len(), 8, "the proposals' keys: {:?}", proposed.keys());
+    for k in proposed.keys() {
+        assert!(
+            declared.contains_key(k),
+            "the vendored contract does not declare {k}: a beat that carries it is a 400"
+        );
+    }
     let mut checked = 0;
     for r in all_give_up_reasons() {
         let h = HealthReport {
@@ -696,27 +693,28 @@ fn the_camera_keys_stay_off_a_default_beat_and_the_vendored_contract_refuses_the
         let on = heartbeat_wire_input(&h, &m);
         for k in proposed.keys() {
             assert!(on.get(k).is_some(), "{r:?}: {k} missing from an input beat: {on}");
-            if !declared.contains_key(k) {
-                assert!(
-                    !violations(&v, &on).is_empty(),
-                    "{r:?}: the vendored contract admits {k} now: re-check the flag (T44)"
-                );
-            }
         }
+        assert!(
+            violations(&v, &on).is_empty(),
+            "{r:?}: the vendored contract refuses an input beat: {on}"
+        );
         checked += 1;
     }
-    eprintln!("default beats checked against the camera's keys: {checked}");
+    eprintln!(
+        "default and input beats checked against the camera's keys: {checked}; keys declared: {}",
+        proposed.len()
+    );
     assert_eq!(checked, 6);
 }
 
-/// C2 (S4): an input beat validates against the contract plus the proposal, every give-up reason's
-/// word is one the proposal declares and every declared word is written, the give-up's two keys go
-/// together, and each measurement is absent until measured and a present 0 is a measured zero. Once a
-/// re-vendor brings the keys, each vendored declaration must be the proposal's (the types, not the
-/// description), or the compositor writes a shape web refuses.
+/// C2 (S4): an input beat validates against the vendored contract, every give-up reason's word is one
+/// the contract declares and every declared word is written, the give-up's two keys go together, and
+/// each measurement is absent until measured and a present 0 is a measured zero. Each vendored
+/// declaration is the proposal's the compositor was written against (the types, not the description),
+/// or the compositor writes a shape web refuses.
 #[test]
-fn an_input_beat_writes_the_proposed_keys_and_only_their_words() {
-    let v = heartbeat_with_proposal();
+fn an_input_beat_writes_the_declared_keys_and_only_their_words() {
+    let v = schema_def("heartbeat");
     let proposed = proposed_input_keys();
     let words: Vec<String> = proposed["inputGiveUpReason"]["anyOf"][0]["enum"]
         .as_array()
@@ -781,29 +779,33 @@ fn an_input_beat_writes_the_proposed_keys_and_only_their_words() {
     );
     assert!(bad.get("inputReceivedFps").is_none(), "{bad}");
     checked += 3;
-    // After a re-vendor: the contract's declarations are the proposal's.
+    // The contract's declarations are the proposal's, every key (none is left undeclared).
     let declared = contract()["$defs"]["heartbeat"]["properties"].clone();
+    let mut shapes = 0;
     for (k, want) in &proposed {
-        if let Some(got) = declared.get(k) {
-            assert_eq!(
-                got["anyOf"], want["anyOf"],
-                "{k}: the vendored shape is not the proposal's"
-            );
-        }
+        let got = declared
+            .get(k)
+            .unwrap_or_else(|| panic!("{k}: the vendored contract does not declare it"));
+        assert_eq!(
+            got["anyOf"], want["anyOf"],
+            "{k}: the vendored shape is not the proposal's"
+        );
+        shapes += 1;
     }
-    eprintln!("input beats checked: {checked}");
+    eprintln!("input beats checked: {checked}; shapes matched: {shapes}");
     assert_eq!(checked, 6 * 3 + 3);
+    assert_eq!(shapes, 8, "C2's four, C3's two and Task E's two");
 }
 
 /// Task E: the camera's picture size on an input beat. Both sides ride together as whole numbers
 /// inside the proposal's own bounds (read from the proposal, never typed here), nothing rides with no
 /// size known, a default beat (`RELAY_INPUT_BEAT` unset) never carries either whatever the sampler
 /// holds, and a size outside the bounds is dropped as a PAIR (a 400 would lose the whole beat). The
-/// sizes are a phone's own, in both orientations, and none is the 1280x720 programme.
+/// sizes are a phone's own, in both orientations, and none is the 1280x720 programme. Every beat
+/// validates against the vendored heartbeat.
 #[test]
 fn an_input_beat_carries_the_pictures_size_as_a_pair_inside_the_proposals_bounds() {
-    let v = heartbeat_with_proposal();
-    let default_v = schema_def("heartbeat");
+    let v = schema_def("heartbeat");
     let proposal = proposed_keys_in("2026-11-26-heartbeat-input-picture.proposed.json");
     assert_eq!(
         proposal.keys().cloned().collect::<Vec<_>>(),
@@ -832,7 +834,7 @@ fn an_input_beat_carries_the_pictures_size_as_a_pair_inside_the_proposals_bounds
     };
     let size = |width, height| Some(PictureSize { width, height });
     let mut checked = 0;
-    // In bounds: each side its own, the pair validates against the contract plus the proposal.
+    // In bounds: each side its own, the pair validates against the vendored contract.
     for (w, h) in [
         (1_920, 1_080),
         (720, 1_280),
@@ -886,7 +888,7 @@ fn an_input_beat_carries_the_pictures_size_as_a_pair_inside_the_proposals_bounds
         default.get("inputWidth").is_none() && default.get("inputHeight").is_none(),
         "{default}"
     );
-    assert!(violations(&default_v, &default).is_empty(), "{default}");
+    assert!(violations(&v, &default).is_empty(), "{default}");
     checked += 1;
     eprintln!("picture beats checked: {checked}");
     assert_eq!(checked, 7 + 1 + 6 + 1);
@@ -1902,8 +1904,8 @@ fn the_restart_beat_is_the_vendored_restart_fixture() {
 // its end, the scene's cut short), `heartbeat-invalid-airing-unknown-key.json` (one key the page never
 // writes, which refuses the whole beat) and `heartbeat-full.json` (`airingsDropped` alone). These tests
 // read that def and those fixtures; the provisional schema and fixture SC1 built before S8 was vendored
-// are gone. The vendored commit is on web's R4 PR A branch, not web main: a later contract change
-// there is re-vendored before this merges.
+// are gone. The vendored commit is web main's (4c9e29760c): its `style` enum carries `chip` and its
+// `source` enum `title`, which no vendored fixture uses, so the tests below build those items.
 
 /// The vendored heartbeat's `airings` array (its `anyOf`'s array branch).
 fn airings_def() -> Value {
@@ -2066,10 +2068,111 @@ fn every_heartbeat_fixture_gets_the_verdict_its_name_declares() {
             .any(|n| n == "heartbeat-invalid-airing-unknown-key.json"),
         "{refused:?}"
     );
+    // The vendored counts today: 9 taken (the camera's two among them), 6 refused (the give-up reason's
+    // among them). A fixture deleted from the directory, and its pin with it, fails here.
     assert!(
-        taken.len() >= 7 && refused.len() >= 5,
+        taken.len() >= 9 && refused.len() >= 6,
         "anti-vacuity: {taken:?} {refused:?}"
     );
+    for want in ["heartbeat-camera.json", "heartbeat-camera-picture.json"] {
+        assert!(taken.iter().any(|n| n == want), "{want} is not among {taken:?}");
+    }
+    assert!(
+        refused
+            .iter()
+            .any(|n| n == "heartbeat-invalid-give-up-reason.json"),
+        "{refused:?}"
+    );
+}
+
+/// The vendored camera fixtures, written by an input beat: each is the beat the report and the
+/// measurements that describe it produce (every key of the fixture is the wire's: the give-up's two
+/// keys, the received rates, the loss totals with a measured 0, the picture's pair), the whole beat
+/// validates, and a default beat (`RELAY_INPUT_BEAT` unset) carries none of the fixture's camera keys.
+/// The invalid fixture is a one-field edit of the first: a reason outside the words the compositor writes.
+#[test]
+fn the_vendored_camera_fixtures_round_trip_through_an_input_beat() {
+    let v = schema_def("heartbeat");
+    let camera_keys = proposed_input_keys();
+    let cases = [
+        (
+            "heartbeat-camera.json",
+            HealthReport {
+                state: BeatState::Playing,
+                programme_phase: ProgrammePhase::Reconnecting,
+                input: LinkStatus::Backoff,
+                input_give_up: Some(GiveUp {
+                    gen: 3,
+                    reason: GiveUpReason::Stalled,
+                }),
+                ..report()
+            },
+            Measured {
+                input_received_fps: Some(27.9),
+                input_received_kbps: Some(2_150),
+                input_withheld_spans: Some(2),
+                input_queue_overruns: Some(0),
+                ..Measured::default()
+            },
+        ),
+        (
+            "heartbeat-camera-picture.json",
+            HealthReport {
+                state: BeatState::Playing,
+                programme_phase: ProgrammePhase::Live,
+                input: LinkStatus::Connected,
+                output: LinkStatus::Connected,
+                ..report()
+            },
+            Measured {
+                input_received_fps: Some(29.9),
+                input_received_kbps: Some(1_512),
+                input_picture: Some(PictureSize {
+                    width: 1_280,
+                    height: 720,
+                }),
+                ..Measured::default()
+            },
+        ),
+    ];
+    let (mut matched, mut off) = (0, 0);
+    for (name, h, m) in &cases {
+        let want = fixture(name);
+        let on = heartbeat_wire_input(h, m);
+        let default = heartbeat_wire(h, m);
+        for (key, value) in want.as_object().expect("an object") {
+            assert_eq!(&on[key.as_str()], value, "{name} {key}: {on}");
+            matched += 1;
+            if camera_keys.contains_key(key) {
+                assert!(
+                    default.get(key).is_none(),
+                    "{name}: a default beat carries {key}: {default}"
+                );
+                off += 1;
+            }
+        }
+        assert!(violations(&v, &on).is_empty(), "{name}: {on}");
+        assert!(violations(&v, &default).is_empty(), "{name}: {default}");
+    }
+    // The refused one: one reason word the compositor never writes, and nothing else.
+    let bad = fixture("heartbeat-invalid-give-up-reason.json");
+    assert!(!violations(&v, &bad).is_empty(), "the contract took {bad}");
+    let word = bad["inputGiveUpReason"].as_str().expect("the reason's word");
+    assert!(
+        all_give_up_reasons().into_iter().all(|r| give_up_wire(r) != word),
+        "{word} is a word the compositor writes"
+    );
+    let mut cleaned = bad.clone();
+    cleaned["inputGiveUpReason"] = Value::from("stalled");
+    assert_eq!(
+        cleaned,
+        fixture("heartbeat-camera.json"),
+        "the one reason is the only difference"
+    );
+    eprintln!("camera fixture keys matched: {matched}; kept off a default beat: {off}");
+    // 9 keys in the first, 8 in the second; the camera's own are 6 and 4 of them.
+    assert_eq!(matched, 9 + 8);
+    assert_eq!(off, 6 + 4);
 }
 
 /// The vendored fixture's airings, written by the page as lines, read by the reader, held by the
@@ -2253,33 +2356,41 @@ fn after_a_refused_count_the_next_beat_is_one_web_without_the_keys_takes() {
 }
 
 /// The largest beat the buffer can give: 64 lines at web's bounds (ids of 80 UTF-16 units, a break
-/// kind of 40), every style and source, both kinds, and the largest dropped count, on a periodic and a
-/// final beat. Each validates against the vendored def.
+/// kind of 40), every style and source in every pairing (the vendored enums' own words, so a word the
+/// contract declares and the beat never writes is a red), both kinds, and the largest dropped count, on
+/// a periodic and a final beat. Each validates against the vendored def.
 #[test]
 fn every_airings_beat_we_can_emit_validates() {
     let id = |n: usize| format!("{n:02}{}", "m".repeat(78));
-    let styles = [AiringStyle::LowerThird, AiringStyle::Banner];
+    let styles = [AiringStyle::LowerThird, AiringStyle::Banner, AiringStyle::Chip];
     let sources = [
         AiringSource::Rotation,
         AiringSource::Scene,
         AiringSource::Operator,
+        AiringSource::Title,
     ];
     let mut buffer = AiringBuffer::default();
+    let mut starts = 0;
     for n in 0..AIRING_BUFFER_CAP {
         let line = if n % 4 == 3 {
             AiringLine::end(id(n), "2026-10-31T12:00:00Z".to_owned(), n % 8 == 3)
         } else {
+            // The k-th start: the look cycles fastest, the source every third, so 48 starts give each
+            // of the 12 pairs four times.
+            starts += 1;
+            let k = starts - 1;
             AiringLine::start(
                 id(n),
                 "c".repeat(80),
-                styles[n % 2],
-                sources[n % 3],
+                styles[k % 3],
+                sources[(k / 3) % 4],
                 (n % 5 != 0).then(|| "b".repeat(40)),
                 "2026-10-31T12:00:00.123456Z".to_owned(),
             )
         };
         buffer.push(line.expect("at web's bounds"));
     }
+    assert_eq!(starts, 48);
     let batch = buffer.take_for_beat();
     assert_eq!(batch.lines().len(), 64);
     let v = schema_def("heartbeat");
@@ -2310,7 +2421,112 @@ fn every_airings_beat_we_can_emit_validates() {
         kinds.contains(&"start") && kinds.contains(&"end"),
         "both kinds: {kinds:?}"
     );
+    // Every word the vendored enums declare was written, and each pairing at least once.
+    let written = |key: &str| -> Vec<String> {
+        let mut w: Vec<String> = wire["airings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|i| i[key].as_str().map(str::to_owned))
+            .collect();
+        w.sort();
+        w.dedup();
+        w
+    };
+    let declared = |key: &str| -> Vec<String> {
+        let mut d: Vec<String> = airing_item("start")["properties"][key]["enum"]
+            .as_array()
+            .expect("an enum")
+            .iter()
+            .filter_map(|w| w.as_str().map(str::to_owned))
+            .collect();
+        d.sort();
+        d
+    };
+    assert_eq!(
+        written("style"),
+        declared("style"),
+        "every declared look is written"
+    );
+    assert_eq!(
+        written("source"),
+        declared("source"),
+        "every declared source is written"
+    );
+    let mut pairs: Vec<(String, String)> = wire["airings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|i| i["kind"] == "start")
+        .map(|i| {
+            (
+                i["style"].as_str().unwrap().to_owned(),
+                i["source"].as_str().unwrap().to_owned(),
+            )
+        })
+        .collect();
+    pairs.sort();
+    pairs.dedup();
+    assert_eq!(pairs.len(), 12, "every look with every source: {pairs:?}");
+    checked += 1;
     eprintln!("airings beats validated: {checked}");
+    assert_eq!(checked, 4);
+}
+
+/// Per-sport overlay T4: web's vendored `style` enum carries `chip` and its `source` enum `title`, and no
+/// vendored fixture uses either, so the vendored good fixture is edited into them. A partner card's
+/// start (`chip`, from `heartbeat-airings.json`'s break card) and a title sponsor's major break
+/// (`banner`, `title`) go page line, reader, buffer and beat and come out as the same items, words
+/// typed here (web's `SPONSOR_STYLES` and source enum), and the beat validates. A second beat taken
+/// before any 2xx carries the same lines again (web upserts on the moment id), and the 2xx empties the
+/// buffer, as for any card.
+#[test]
+fn a_chip_and_a_title_airing_go_from_the_page_to_the_beat_and_validate() {
+    let v = schema_def("heartbeat");
+    let mut want = fixture("heartbeat-airings.json");
+    // Item 0 is a break card's start, item 2 a carousel showing's: a partner card in each, and a title
+    // sponsor's major break as the break card's source.
+    want["airings"][0]["style"] = json!("chip");
+    want["airings"][0]["source"] = json!("title");
+    want["airings"][2]["style"] = json!("chip");
+    assert!(
+        violations(&v, &want).is_empty(),
+        "the vendored def takes chip and title: {:?}",
+        violations(&v, &want)
+    );
+    let mut buffer = AiringBuffer::default();
+    for item in want["airings"].as_array().expect("airings") {
+        let line = page_line(item);
+        let read = parse_sponsor_line(&line).unwrap_or_else(|| panic!("not a sponsor line: {line}"));
+        assert!(buffer.push(read.unwrap_or_else(|e| panic!("{line}: refused {e:?}"))));
+    }
+    let report = HealthReport {
+        state: BeatState::Playing,
+        programme_phase: ProgrammePhase::Live,
+        ..report()
+    };
+    let mut checked = 0;
+    let first = buffer.take_for_beat();
+    for taken in [&first, &buffer.take_for_beat()] {
+        let wire = heartbeat_wire_with(&report, &Measured::default(), taken);
+        assert_eq!(wire["airings"], want["airings"], "a beat before any 2xx");
+        assert_eq!(wire["airings"][0]["style"], "chip");
+        assert_eq!(wire["airings"][0]["source"], "title");
+        assert_eq!(wire["airings"][2]["style"], "chip");
+        assert_eq!(wire["airings"][2]["source"], "scene");
+        let errs = violations(&v, &wire);
+        assert!(errs.is_empty(), "{errs:?}");
+        checked += 1;
+    }
+    buffer.ack_2xx(&first);
+    let after = heartbeat_wire_with(&report, &Measured::default(), &buffer.take_for_beat());
+    assert!(
+        after.get("airings").is_none() && after.get("airingsDropped").is_none(),
+        "a 2xx empties the buffer: {after}"
+    );
+    assert!(violations(&v, &after).is_empty(), "{after}");
+    checked += 1;
+    eprintln!("chip and title beats checked: {checked}");
     assert_eq!(checked, 3);
 }
 
@@ -2349,6 +2565,16 @@ fn the_vendored_airings_def_refuses_each_shape_web_refuses() {
         ("a source S8 lacks", |w| {
             w["airings"][2]["source"] = json!("manual")
         }),
+        ("a look cased wrong", |w| w["airings"][0]["style"] = json!("Chip")),
+        ("a source spelled in the plural", |w| {
+            w["airings"][0]["source"] = json!("titles")
+        }),
+        ("a source word as the look", |w| {
+            w["airings"][0]["style"] = json!("title")
+        }),
+        ("a look word as the source", |w| {
+            w["airings"][2]["source"] = json!("chip")
+        }),
         ("a moment id of 81", |w| {
             w["airings"][0]["momentId"] = json!("m".repeat(81))
         }),
@@ -2383,7 +2609,7 @@ fn the_vendored_airings_def_refuses_each_shape_web_refuses() {
     }
     eprintln!("vendored airings refusals checked: {checked}");
     assert_eq!(checked, edits.len());
-    assert_eq!(checked, 15);
+    assert_eq!(checked, 19);
 }
 
 /// Web's published `at` rule (zod's `datetime()` regex, on both items) is the domain's: for each

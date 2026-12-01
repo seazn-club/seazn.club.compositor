@@ -207,6 +207,49 @@ fn a_start_and_an_end_keep_their_values() {
     );
 }
 
+/// Per-sport overlay T4: the look `Chip` and the source `Title` are values of a start like the others
+/// (web's `SPONSOR_STYLES` and source enum), in every pairing, and an exhaustive match keeps the sweep
+/// complete: a variant added later fails to compile here until it is listed.
+#[test]
+fn every_style_and_source_is_kept_by_a_start_in_every_pairing() {
+    let styles = [AiringStyle::LowerThird, AiringStyle::Banner, AiringStyle::Chip];
+    for s in styles {
+        match s {
+            AiringStyle::LowerThird | AiringStyle::Banner | AiringStyle::Chip => {}
+        }
+    }
+    let sources = [
+        AiringSource::Rotation,
+        AiringSource::Scene,
+        AiringSource::Operator,
+        AiringSource::Title,
+    ];
+    for s in sources {
+        match s {
+            AiringSource::Rotation | AiringSource::Scene | AiringSource::Operator | AiringSource::Title => {}
+        }
+    }
+    let mut checked = 0;
+    for style in styles {
+        for source in sources {
+            let Ok(AiringLine::Start(s)) = AiringLine::start(
+                "9:sponsor.set_break".to_owned(),
+                "card-1".to_owned(),
+                style,
+                source,
+                Some("set_break".to_owned()),
+                AT.to_owned(),
+            ) else {
+                panic!("{style:?} {source:?}: a start within web's bounds");
+            };
+            assert_eq!((s.style(), s.source()), (style, source));
+            checked += 1;
+        }
+    }
+    eprintln!("style and source pairings kept: {checked}");
+    assert_eq!(checked, 12);
+}
+
 /// Fix round 1 (the retire ruling): the instant the compositor writes for a retired page's end. Each
 /// expected string is Python's `datetime` for that epoch millisecond (the SC1 fix-round report pastes
 /// the run), not the formatter's: leap days, a century that is not a leap year, the last millisecond

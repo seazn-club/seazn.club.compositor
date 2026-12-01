@@ -30,16 +30,20 @@ pub const START_KEYS: [&str; 6] = ["momentId", "cardId", "style", "source", "bre
 /// Spec §3.6.1's end keys, in its order (web's `END_KEYS`).
 pub const END_KEYS: [&str; 3] = ["momentId", "at", "cutShort"];
 
-/// Each style and its word, both directions (S8: `style: z.enum(["lower_third", "banner"])`).
-pub const STYLE_WORDS: [(AiringStyle, &str); 2] = [
+/// Each style and its word, both directions (S8: `style: z.enum(SPONSOR_STYLES)`, web's
+/// `lib/sponsor-styles.ts`: `["lower_third", "banner", "chip"]`).
+pub const STYLE_WORDS: [(AiringStyle, &str); 3] = [
     (AiringStyle::LowerThird, "lower_third"),
     (AiringStyle::Banner, "banner"),
+    (AiringStyle::Chip, "chip"),
 ];
-/// Each source and its word, both directions (S8: `source: z.enum(["rotation", "scene", "operator"])`).
-pub const SOURCE_WORDS: [(AiringSource, &str); 3] = [
+/// Each source and its word, both directions (S8:
+/// `source: z.enum(["rotation", "scene", "operator", "title"])`).
+pub const SOURCE_WORDS: [(AiringSource, &str); 4] = [
     (AiringSource::Rotation, "rotation"),
     (AiringSource::Scene, "scene"),
     (AiringSource::Operator, "operator"),
+    (AiringSource::Title, "title"),
 ];
 
 pub fn style_word(s: AiringStyle) -> &'static str {

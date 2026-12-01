@@ -39,21 +39,28 @@ pub const AIRING_ID_MAX_UNITS: usize = 80;
 /// S8's `RelayAiring`: `breakKind` is `z.string().max(40).nullable()` (UTF-16 code units, as above).
 pub const AIRING_BREAK_KIND_MAX_UNITS: usize = 40;
 
-/// The card's look (S8: `z.enum(["lower_third", "banner"])`).
+/// The card's look (S8: `style: z.enum(SPONSOR_STYLES)`, web's `lib/sponsor-styles.ts`:
+/// `["lower_third", "banner", "chip"]`). A card's look comes from its sponsor's tier alone (web's
+/// `SPONSOR_STYLE_BY_TIER`, per-sport overlay T4): title and gold are `Banner`, silver `LowerThird`,
+/// partner `Chip`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AiringStyle {
     LowerThird,
     Banner,
+    Chip,
 }
 
-/// What put the card on air (S8: `z.enum(["rotation", "scene", "operator"])`). The page sends
-/// `rotation` for a break card and `scene` for a carousel showing (web's ruling R5); web takes the
-/// real source of a non-scene start from its own assignments.
+/// What put the card on air (S8: `source: z.enum(["rotation", "scene", "operator", "title"])`). The page
+/// sends `rotation` for a break card and `scene` for a carousel showing (web's ruling R5); web takes the
+/// real source of a non-scene start from its own assignments. `Operator` and `Title` are admitted too, so
+/// a writer that sends its assignment's source is not refused: a major break's title card is a
+/// `source = 'title'` assignment (per-sport overlay T4, V567), and web reads it like `rotation`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AiringSource {
     Rotation,
     Scene,
     Operator,
+    Title,
 }
 
 /// Why a sponsor line was refused. The text it came in is never kept: a reader logs the line itself,

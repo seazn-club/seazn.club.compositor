@@ -46,9 +46,9 @@ const JSON_MAX_SAFE_INTEGER: u64 = 9_007_199_254_740_991;
 /// The contract's `exitDetail` `maxLength` (100 characters, i.e. Unicode scalar values; F-006, #966
 /// review M1): within it, any text fits web's zod bound of 200 UTF-16 units.
 const EXIT_DETAIL_MAX_CHARS: usize = 100;
-/// The proposed contract's `maximum` on `inputWidth` and `inputHeight` (16 384 px a side; their
-/// `minimum` is 1; `docs/specs/2026-11-26-heartbeat-input-picture.proposed.json`). A size outside
-/// them is no camera's: it would be a 400 and the beat lost, so neither side is sent.
+/// The contract's `maximum` on `inputWidth` and `inputHeight` (16 384 px a side; their `minimum` is 1;
+/// `relay-job.v1.json`, vendored at 4c9e29760c, where web declares them). A size outside them is no
+/// camera's: it would be a 400 and the beat lost, so neither side is sent.
 const INPUT_PICTURE_MAX_PX: u32 = 16_384;
 /// The most of a reply body read. The contract's largest reply, the session, is about 1 KiB; this
 /// bounds what a misbehaving server can make the compositor buffer (AGENTS.md §4: nothing unbounded).
@@ -149,8 +149,7 @@ fn measurement(x: Option<f64>) -> Option<Value> {
     x.filter(|v| v.is_finite() && *v >= 0.0).map(Value::from)
 }
 
-/// The picture size the proposed contract admits: each side a whole number from 1 to
-/// `INPUT_PICTURE_MAX_PX`.
+/// The picture size the contract admits: each side a whole number from 1 to `INPUT_PICTURE_MAX_PX`.
 fn picture_fits(p: &PictureSize) -> bool {
     let side = 1..=INPUT_PICTURE_MAX_PX;
     side.contains(&p.width) && side.contains(&p.height)
@@ -193,9 +192,10 @@ pub fn heartbeat_wire_input(report: &HealthReport, measured: &Measured) -> Value
     )
 }
 
-/// Whether a beat carries the camera's keys (C2, S4). Off unless `RELAY_INPUT_BEAT` is `1`: web's
-/// heartbeat is strict, so a beat carrying them before web declares the keys (its task T44) is a 400
-/// and the whole beat is lost.
+/// Whether a beat carries the camera's keys (C2, S4). Off unless `RELAY_INPUT_BEAT` is `1`. Web declares
+/// the keys (its task T44; vendored at 4c9e29760c), but its heartbeat is strict, so a beat carrying them
+/// to a web that predates T44 is a 400 and the whole beat is lost: a host turns the flag on only when
+/// its web declares them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum InputKeys {
     #[default]

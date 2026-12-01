@@ -508,20 +508,22 @@
                         "maxLength": 80
                       },
                       "style": {
-                        "description": "lower_third or banner.",
+                        "description": "The card's look, from its sponsor's tier: lower_third, banner or chip.",
                         "type": "string",
                         "enum": [
                           "lower_third",
-                          "banner"
+                          "banner",
+                          "chip"
                         ]
                       },
                       "source": {
-                        "description": "`rotation` for a break's card (the server reads whether the rotation or the operator chose it from its own assignment), `scene` for a scene carousel showing. `operator` is admitted and read like `rotation`.",
+                        "description": "`rotation` for a break's card (the server reads whether the rotation, the operator or a title card chose it from its own assignment), `scene` for a scene carousel showing. `operator` and `title` are admitted and read like `rotation`.",
                         "type": "string",
                         "enum": [
                           "rotation",
                           "scene",
-                          "operator"
+                          "operator",
+                          "title"
                         ]
                       },
                       "breakKind": {
@@ -606,6 +608,115 @@
               "type": "null"
             }
           ]
+        },
+        "inputGiveUpReason": {
+          "description": "Why the compositor gave up the camera generation inputGiveUpGen (moved it from connecting or running into backoff): connect_timeout (no first decoded frame within the connect timeout), stalled (running with no frame for the stall window, or a stall the pipeline reported), phone_live_discard (web's phone-live counter rose while the connect had carried no byte: one discard an outage), hold_end (Cloudflare's hold-end close on a connect), eos (the camera stream ended), error (a pipeline error). Sent with inputGiveUpGen; omitted until a generation is given up. The last one stays on every later beat until another replaces it.",
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "connect_timeout",
+                "stalled",
+                "phone_live_discard",
+                "hold_end",
+                "eos",
+                "error"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "inputGiveUpGen": {
+          "description": "The camera generation (its pipeline build number, 1 the first) that inputGiveUpReason is about. Sent with inputGiveUpReason; a rise between beats is a new give-up.",
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "inputReceivedFps": {
+          "description": "Camera frames per second as the relay received them: decoded camera frames written into the programme's camera slot over the beat window, to one decimal. It is counted after the relay's own drops (a frame its appsink replaced with a newer one, or one of a build the compositor had given up, never reaches the slot), so it is a lower bound on the frames the phone sent. Omitted when not measured, never sent as 0: a present 0 is a measured zero (the camera sent nothing the window long). A beat that comes within 2.5 s (the rate's minimum window, OUTPUT_FPS_MIN_WINDOW_MS) of the last reading repeats that reading and keeps the window open: so the edge beat that announces a programme phase change can carry the previous window's camera rates, not the camera at the change.",
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "inputReceivedKbps": {
+          "description": "Camera bitrate as the relay received it, kbit/s, rounded: the bytes out of the SRT source, every build's, decoded or not, over the beat window. That is the whole MPEG-TS stream the phone sends (video, audio and the muxer's own overhead), so it reads above the video encoder's target bitrate by the audio and the overhead. Omitted when not measured, never sent as 0: a present 0 is a measured zero. A beat that comes within 2.5 s (the rate's minimum window, OUTPUT_FPS_MIN_WINDOW_MS) of the last reading repeats that reading and keeps the window open: so the edge beat that announces a programme phase change can carry the previous window's camera rates, not the camera at the change.",
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "inputWithheldSpans": {
+          "description": "C3 (S5): spans in which compressed camera video kept entering the relay's decoder and no picture came out for at least 500 ms (the programme's freeze, frozen_after_ms): the decoder withholding pictures to the next keyframe after a lost reference. A total for the relay process that only grows; a span is counted when its picture returns. Omitted when not measured, never sent as 0 for unknown: a present 0 is a measured zero.",
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "inputQueueOverruns": {
+          "description": "C3 (S5): the times the queue before the relay's camera decoder (4 s of compressed video, CAMERA_VIDEO_QUEUE_MS) was full and blocked the camera's source; it drops nothing. A total for the relay process that only grows. Omitted when not measured, never sent as 0 for unknown: a present 0 is a measured zero.",
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "inputWidth": {
+          "description": "The width in pixels of the camera's decoded picture, as the relay's decoder produces it and before the relay scales it into the programme's box: a phone sending 1280x720 reads 1280 whatever the programme's size. Sent with inputHeight, and only while the camera is connected (omitted while it is connecting or backed off, and until its decoder has announced a size). The last size the connected build's decoder announced, so a phone rotated mid-stream or a transcode change moves it. Never 0 and never the programme's size. A whole number of pixels from 1 to 16384.",
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16384
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "inputHeight": {
+          "description": "The height in pixels of the camera's decoded picture, as the relay's decoder produces it and before the relay scales it into the programme's box: a phone sending 1280x720 reads 720 whatever the programme's size. Sent with inputWidth, on the same terms. A whole number of pixels from 1 to 16384.",
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16384
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -665,7 +776,7 @@
           ]
         },
         "phoneLiveEdge": {
-          "description": "The session's phone-live edge counter (Owed 108 fix b): web adds 1 each time the session's phone goes from not-live back to live, after it had been live before, so a Machine waiting out its input's reconnect back-off can reconnect at once. Act once per INCREASE of the value you have seen, and treat an increase as a hint: never rebuild an input still receiving frames (latch it and act only at a stall). Web raises it from the phone's own beats, including after the phone had gone silent for the not-responding window (about 30 s), so a web outage of 30 s or more, which silences the phone-to-web leg while video keeps flowing, raises it on every live session at once; that guard absorbs it. The first-ever live is not an edge (the counter first appears at 0). Monotonic for the life of the session and stored by web, so it survives a restart of web or of the Machine. Served on every reply once it exists, so a repeat is not news. Absent, or null (a reader treats both alike), means unknown: the session has no phone, or its phone has not been live yet.",
+          "description": "The session's phone-live edge counter (Owed 108 fix b): web adds 1 each time the session's phone goes from not-live back to live, after it had been live before, so a Machine waiting out its input's reconnect back-off can reconnect at once. Act once per INCREASE of the value you have seen, and treat an increase as a hint: never rebuild an input still receiving frames (latch it and act only at a stall). Web raises it from the phone's own beats, including after the phone had gone silent for the not-responding window (about 30 s), so a web outage of 30 s or more, which silences the phone-to-web leg while video keeps flowing, raises it on every live session at once; that guard absorbs it. Web also raises it when Cloudflare reports the session's camera input connected AGAIN (a live_input.connected after an earlier one for that input, and the newest event recorded for it), which can arrive before the phone's next beat; the phone's own beat after the same outage may then raise it once more, so one outage can be more than one increase. The first-ever live is not an edge (the counter first appears at 0). Monotonic for the life of the session and stored by web, so it survives a restart of web or of the Machine. Served on every reply once it exists, so a repeat is not news. Absent, or null (a reader treats both alike), means unknown: the session has no phone, or its phone has not been live yet.",
           "anyOf": [
             {
               "type": "integer",
